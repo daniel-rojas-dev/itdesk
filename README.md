@@ -1,58 +1,287 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🛠 IT Desk Manager 
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A role-based **IT Help Desk & Hardware Asset Management** intranet built with **Laravel 13**, **PHP 8.3+**, **SQLite**, and **Bootstrap 5**.
 
-## About Laravel
+It streamlines internal technical support by connecting every incident ticket directly to a tracked hardware asset—featuring instant **Serial Number Lookup**, separated public/internal conversations, strict role isolation, and downloadable **PDF reports**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+---
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Table of Contents
 
-## Learning Laravel
+- [Why This Project?](#why-this-project)
+- [Features by Role](#features-by-role)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [Database Schema](#database-schema)
+- [Security & Exception Handling](#security--exception-handling)
+- [Local Setup](#local-setup)
+- [Demo Credentials](#demo-credentials)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Why This Project?
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Most beginner CRUD demos stop at isolated to-do lists without real business rules. **IT Desk Manager** models a practical internal IT workflow with three core design decisions:
 
-## Agentic Development
+1. **Asset-first ticketing:** Employees cannot submit a blind ticket—they must link it to an assigned or department-shared hardware asset, giving technicians immediate context.
+2. **Compact, role-driven architecture:** Instead of creating a separate controller per table action, operations are grouped cleanly by responsibility (`LoginController`, `IndexController`, `EmployeeController`, `TechnicianController`, `AdminController`).
+3. **Modern PHP & Laravel 13 conventions:** Uses PHP **Backed Enums** for statuses, roles, and priorities, plus native Laravel 13 model attributes (`#[Fillable]`, `#[Hidden]`) and typed `casts()`.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
 
-```bash
-composer require laravel/boost --dev
+## Features by Role
 
-php artisan boost:install
+### Employee
+- Personal dashboard with active ticket and assigned asset counts.
+- **My Assets:** View directly assigned devices and department-shared equipment (e.g., shared printers), with a quick *Report Issue* shortcut.
+- **My Tickets:** Submit incidents linked to a valid asset, filter tickets by status, and follow updates.
+- **Public Conversation:** Reply to support threads while completely isolated from internal technician notes.
+
+### IT Technician
+- Support dashboard highlighting open, in-progress, critical, and self-assigned tickets.
+- **Serial Number Lookup *(Core Feature)*:** Quick search bar available from the top navigation on every screen. Entering a serial number (e.g. `PC-DELL-001`) immediately returns:
+  - Assigned user & contact email
+  - Department & physical location
+  - Hardware specs & lifecycle status
+  - Complete historical incident log
+- **Ticket Queue & Dual-View Detail:** Filter by status, priority, assignment, or search text. Update status, priority, and assigned technician. Separate tabs for **Public Conversation** (visible to the employee) and **Internal Notes** (amber-tinted workspace visible only to IT staff).
+- **Hardware Assets CRUD:** Register, filter, edit, and retire devices with auto-normalized uppercase serial numbers.
+- **Single Asset PDF Dossier:** Export a printable technical sheet and incident log directly from Serial Lookup.
+
+### Administrator
+- Global system overview with organization-wide KPIs across users, departments, assets, and tickets.
+- Full access to all Technician operations (Serial Lookup, Ticket Queue, Asset Inventory).
+- **Users & Roles:** Create/edit accounts, filter by role or department, assign roles, update passwords optionally, and activate/deactivate users in one click.
+- **Departments:** Create, edit (via modal), and remove departments with live user and asset counters.
+- **Reports Module (PDF):** Dedicated sidebar section to export filtered **Tickets Reports** (Landscape A4), **Hardware Inventory Reports** (Landscape A4), and **Asset Technical Sheets** (Portrait A4) using `barryvdh/laravel-dompdf`.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Backend** | Laravel 13, PHP 8.3+ |
+| **Database** | SQLite (portable, zero-config for local dev & demo deployments) |
+| **Frontend** | Blade Templates, Bootstrap 5.3, Bootstrap Icons, Inter font |
+| **PDF Engine** | `barryvdh/laravel-dompdf` |
+| **Auth & RBAC** | Laravel Session Auth + custom `EnsureUserHasRole` & `EnsureUserIsActive` middleware |
+| **Version Control** | Git & GitHub (Conventional Commits) |
+
+---
+
+## Project Structure
+
+Key custom files added on top of the standard Laravel skeleton:
+
+```text
+app/
+├── Enums/
+│   ├── AssetCategory.php        # pc, monitor, mouse, printer, other
+│   ├── AssetStatus.php          # available, assigned, maintenance, retired
+│   ├── TicketPriority.php       # low, medium, critical
+│   ├── TicketStatus.php         # open, in_progress, resolved, closed
+│   └── UserRole.php             # admin, technician, employee
+├── Http/
+│   ├── Controllers/
+│   │   ├── Auth/
+│   │   │   └── LoginController.php      # Authentication & session lifecycle
+│   │   ├── AdminController.php          # Users, departments & PDF reports
+│   │   ├── EmployeeController.php       # Personal assets, ticket reporting & public replies
+│   │   ├── IndexController.php          # Role-aware dashboard dispatcher
+│   │   └── TechnicianController.php     # Serial lookup, ticket queue, internal notes & assets CRUD
+│   └── Middleware/
+│       ├── EnsureUserHasRole.php        # Alias: 'role' (HTTP 403 enforcement)
+│       └── EnsureUserIsActive.php       # Alias: 'active' (instant logout for disabled users)
+└── Models/
+    ├── Asset.php
+    ├── Department.php
+    ├── Ticket.php
+    ├── TicketComment.php
+    └── User.php
+
+database/
+├── migrations/
+│   └── 0001_01_01_000000_create_users_table.php   # Full consolidated relational schema
+└── seeders/
+    └── DatabaseSeeder.php                         # Realistic demo data & serial numbers
+
+resources/views/
+├── layouts/
+│   ├── app.blade.php            # Authenticated master layout (sidebar + topbar + serial search)
+│   └── guest.blade.php          # Centered dark-graphite login layout
+├── auth/login.blade.php         # Login form with 1-click demo credential fillers
+├── admin/                       # Dashboard, users CRUD, departments CRUD, reports hub
+├── technician/                  # Dashboard, serial lookup, ticket dual-view, assets CRUD
+├── employee/                    # Dashboard, my assets, my tickets, create/show ticket
+└── pdf/                         # Self-contained DomPDF templates (no external CDNs)
+    ├── tickets-report.blade.php
+    ├── assets-report.blade.php
+    └── asset-sheet.blade.php
+
+routes/
+└── web.php                      # Grouped by guest, auth/active, employee, tech, and admin
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## Database Schema
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+All core tables live in a single consolidated initial migration for readability and clean bootstrapping. Enum-backed fields are stored as indexed `string` columns for SQLite compatibility and cast directly to PHP Backed Enums in Eloquent.
 
-## Code of Conduct
+```mermaid
+erDiagram
+    departments ||--o{ users : "has"
+    departments ||--o{ assets : "locates"
+    users ||--o{ assets : "assigned_to"
+    users ||--o{ tickets : "reports"
+    users ||--o{ tickets : "handles"
+    assets ||--o{ tickets : "linked_to"
+    tickets ||--o{ ticket_comments : "contains"
+    users ||--o{ ticket_comments : "writes"
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+    departments {
+        int id PK
+        string name UK
+        string location
+    }
 
-## Security Vulnerabilities
+    users {
+        int id PK
+        int department_id FK
+        string name
+        string email UK
+        string password
+        string role
+        bool is_active
+    }
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+    assets {
+        int id PK
+        string serial_number UK
+        string name
+        string category
+        string brand
+        string model
+        string status
+        int assigned_user_id FK
+        int department_id FK
+        text notes
+    }
+
+    tickets {
+        int id PK
+        string ticket_code UK
+        int asset_id FK
+        int reporter_id FK
+        int assigned_to_id FK
+        string title
+        text description
+        string priority
+        string status
+        timestamp resolved_at
+    }
+
+    ticket_comments {
+        int id PK
+        int ticket_id FK
+        int user_id FK
+        text body
+        bool is_internal
+    }
+```
+
+### Key Constraints & Indexes
+- `assets.serial_number`, `tickets.ticket_code`, `users.email`, and `departments.name` enforce **UNIQUE** constraints.
+- `tickets.asset_id` uses `restrictOnDelete()` to preserve historical incident records and prevent accidental deletion of serviced hardware.
+- `ticket_comments.ticket_id` uses `cascadeOnDelete()` so comments stay clean with their parent ticket.
+- `assigned_user_id`, `department_id`, and `assigned_to_id` use `nullOnDelete()` to avoid broken references if a user or department is removed.
+- Composite indexes on `(category, status)`, `(status, priority)`, and `(ticket_id, is_internal)` optimize filtering and comment separation.
+- Includes Laravel's default `sessions` and `password_reset_tokens` tables for database-backed authentication.
+
+---
+
+## Security & Exception Handling
+
+### Access Control & Data Isolation
+- **Route-level RBAC:** All routes are separated into `employee`, `tech` (`technician` + `admin`), and `admin` prefixes protected by `EnsureUserHasRole`, returning **HTTP 403** on unauthorized access.
+- **Immediate Account Revocation:** `EnsureUserIsActive` checks `is_active` on every authenticated request; deactivated accounts are logged out, invalidated, and redirected to `/login`.
+- **Ownership Verification (IDOR Prevention):** Employees cannot view or comment on another user's ticket (`abort_unless($ticket->reporter_id === $request->user()->id, 403)`).
+- **Internal Notes Isolation:** Employee controllers only query the `publicComments` relation and force `'is_internal' => false` server-side—ignoring any manipulated request payload.
+- **Asset Scoping on Ticket Creation:** Server-side query ensures employees can only link tickets to active devices assigned to them or shared inside their own department.
+
+### Validation, Integrity & Hardening
+- **Session & CSRF Protection:** Regenerates session ID on login, invalidates session and CSRF token on logout, and protects every state-changing form with `@csrf`.
+- **Role-Constrained Assignments:** Ticket assignment validates `assigned_to_id` using a scoped `Rule::exists()` allowing only active `technician` or `admin` accounts.
+- **Enum Validation:** All status, priority, category, and role inputs are validated strictly with `Rule::enum(...)`.
+- **SQL Injection & XSS Mitigation:** Uses Eloquent / parameterized bindings exclusively and relies on Blade's escaped `{{ }}` output.
+- **Password & Attribute Safety:** Passwords use Laravel's `'hashed'` cast and are excluded from serialization via `#[Hidden]`; mass assignment is locked down with `#[Fillable]`.
+
+### Defensive Checks & Exception Handling
+- **Foreign Key Guard on Asset Deletion:** Before deleting an asset, `TechnicianController::destroyAsset()` checks for existing ticket history and returns a friendly error message advising retirement instead of triggering a raw SQLite constraint exception.
+- **Admin Self-Lockout Guard:** Administrators cannot deactivate their own account or strip their own `admin` role via either the edit form or the status toggle endpoint.
+- **Closed Ticket Protection:** Employees are blocked from posting replies to closed tickets.
+- **Input Normalization:** Serial numbers are automatically trimmed and uppercased before uniqueness checks and lookups.
+- **Production Error Handling:** Keep `APP_DEBUG=false` in production so stack traces and environment details are never exposed to users.
+
+---
+
+## Local Setup
+
+### Prerequisites
+- PHP **8.3+** with `sqlite3` / `pdo_sqlite`, `mbstring`, and `dom` extensions enabled
+- Composer
+
+### Installation
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/daniel-rojas-dev/itdesk.git
+cd itdesk
+
+# 2. Install PHP dependencies
+composer install
+
+# 3. Configure environment
+cp .env.example .env
+php artisan key:generate
+
+# 4. Create the SQLite database file (if not already present)
+touch database/database.sqlite
+
+# 5. Run migrations and seed demo data
+php artisan migrate:fresh --seed
+
+# 6. Start the development server
+php artisan serve
+```
+
+Visit **`http://127.0.0.1:8000`** — you will be redirected to `/login`.
+
+---
+
+## Demo Credentials
+
+The login screen includes **one-click quick-fill buttons** for testing each role. All seeded accounts use the password **`password`**.
+
+| Role | Name | Email |
+| :--- | :--- | :--- |
+| **Admin** | Alex Carter | `admin@itdesk.local` |
+| **IT Technician** | Marcus Reed | `tech@itdesk.local` |
+| **IT Technician** | Sarah Miller | `sarah.tech@itdesk.local` |
+| **Employee** | John Doe | `john.doe@itdesk.local` |
+| **Employee** | Maria Garcia | `maria.garcia@itdesk.local` |
+| **Employee** | David Lee | `david.lee@itdesk.local` |
+
+### Suggested Serial Numbers to Test
+- **`PC-DELL-001`** — Assigned to John Doe (Finance); includes a resolved ticket, an active critical ticket, and internal technician notes.
+- **`MON-LG-003`** — In maintenance (Sales) with an open flickering issue.
+- **`PRT-CAN-005`** — Department-shared network printer (HR).
+- **`PC-LEN-006`** — Spare laptop available with a clean history.
+
+---
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+This project is open-source and available for portfolio and educational use under the [MIT License](LICENSE).
