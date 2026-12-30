@@ -58,6 +58,9 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::get('/assets/{asset}/edit', [TechnicianController::class, 'editAsset'])->name('assets.edit');
             Route::put('/assets/{asset}', [TechnicianController::class, 'updateAsset'])->name('assets.update');
             Route::delete('/assets/{asset}', [TechnicianController::class, 'destroyAsset'])->name('assets.destroy');
+
+            //Reports
+            Route::get('/assets/{asset}/pdf', [TechnicianController::class, 'assetSheetPdf'])->name('assets.pdf');
         });
 
     // Admin module
@@ -78,5 +81,10 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::post('/departments', [AdminController::class, 'storeDepartment'])->name('departments.store');
             Route::put('/departments/{department}', [AdminController::class, 'updateDepartment'])->name('departments.update');
             Route::delete('/departments/{department}', [AdminController::class, 'destroyDepartment'])->name('departments.destroy');
+
+            // PDF Reports
+            Route::get('/reports', [AdminController::class, 'reports'])->name('reports.index');
+            Route::get('/reports/tickets', [AdminController::class, 'ticketsReport'])->name('reports.tickets');
+            Route::get('/reports/assets', [AdminController::class, 'assetsReport'])->name('reports.assets');
         });
 });

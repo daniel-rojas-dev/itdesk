@@ -12,10 +12,13 @@ use App\Models\Department;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Barryvdh\DomPDF\Facade\Pdf;
+
 
 class TechnicianController extends Controller
 {
@@ -272,5 +275,26 @@ class TechnicianController extends Controller
         }
 
         return view('technician.serial-lookup', compact('serial', 'asset'));
+    }
+
+    // -------------------------------------------------------------------------
+    // PDF Report
+    // -------------------------------------------------------------------------
+
+    public function assetSheetPdf(Request $request, Asset $asset): Response
+    {
+        $asset->load([
+            'assignedUser.department',
+            'department',
+            'tickets' => fn ($query) => $query->with(['reporter', 'assignee'])->latest(),
+        ]);
+
+        $pdf = Pdf::loadView('pdf.asset-sheet', [
+            'asset' => $asset,
+            'generatedBy' => $request->user()->name,
+            'generatedAt' => now(),
+        ])->setPaper('a4', 'portrait');
+
+        return $pdf->stream("it-desk-asset-{$asset->serial_number}.pdf");
     }
 }

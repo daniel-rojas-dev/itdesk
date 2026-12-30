@@ -270,6 +270,10 @@
                     <i class="bi bi-building"></i>
                     <span>Departments</span>
                 </a>
+                <a href="{{ route('admin.reports.index') }}" class="itd-nav-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}">
+                    <i class="bi bi-file-earmark-pdf"></i>
+                    <span>Reports</span>
+                </a>
             @endif
         </nav>
 
